@@ -80,6 +80,50 @@ cat("Number of sequences:", length(hla_prot), "\n")
 cat("First sequence name:", names(hla_prot)[1], "\n")
 ```
 
+### HLA Alignments and IMGT Residue Numbering
+
+`getIMGT()` returns the *unaligned* reference sequences, which means a residue's
+IMGT position has to be inferred from an offset. For position-level work --
+residue dosage, per-position variability, peptide-binding pockets, eplets --
+use `getIMGTAlignment()` instead. It parses the IPD-IMGT/HLA alignment files, so
+the canonical numbering comes straight from the source.
+
+```{r get_alignment, eval = imgt_ok}
+# The HLA-DRA amino acid alignment, in IMGT residue numbering
+aln <- getIMGTAlignment(gene = "DRA", 
+                        type = "PROT")
+
+print(aln)
+```
+
+The result is a character matrix keyed by full IMGT allele name, whose column
+names are the IMGT positions verbatim. The leader peptide keeps its negative
+positions, the mature protein starts at 1 and there is no position 0, so a
+residue can be looked up directly:
+
+```{r alignment_lookup, eval = imgt_ok}
+# What does the reference allele have at IMGT position 11?
+aln$alignment[aln$reference, "11"]
+
+# The leader peptide, then the first residues of the mature protein
+head(aln$positions, 3)
+aln$alignment[aln$reference, c("-1", "1", "2", "3")]
+```
+
+In the files themselves, `"-"` means "identical to the reference allele here";
+those are expanded, so every cell holds a residue or one of `"."` (indel),
+`"*"` (unknown or unsequenced) or `"X"` (stop codon). Nucleotide alignments
+(`type = "NUC"`) are numbered in cDNA coordinates and carry the exon
+boundaries, which are reported separately rather than discarded:
+
+```{r alignment_nuc, eval = imgt_ok}
+nuc <- getIMGTAlignment(gene = "DRA", 
+                        type = "NUC")
+
+# The alignment column after which each exon ends, named by cDNA position
+nuc$boundaries
+```
+
 ### Downloading TCR/BCR Sequences (IMGT)
 
 For T-cell receptor (TCR) and B-cell receptor (BCR) genes, you can specify the species and the gene or gene family you are interested in.

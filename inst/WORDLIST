@@ -25,6 +25,8 @@ UNGAPPED
 VDJ
 airr
 bioconductor
+cDNA
+eplets
 gapped
 germline
 getAIRR
@@ -33,6 +35,7 @@ getOGRDB
 gitignore
 immApex
 immunogenomics
+indel
 listAIRR
 loadAIRR
 musculus
@@ -40,3 +43,4 @@ redownload
 refreshAIRR
 scRepertoire
 ungapped
+unsequenced

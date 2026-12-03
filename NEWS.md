@@ -1,3 +1,32 @@
+# immReferent VERSION 1.1.1
+
+## New Features
+
+* Added IPD-IMGT/HLA sequence **alignment** support, so that IMGT-canonical
+  residue numbering comes from the authoritative alignment files rather than
+  being inferred from unaligned FASTA:
+    - `getIMGTAlignment()`: Download and parse an IPD-IMGT/HLA alignment
+    - `loadIMGTAlignment()`: Load a cached alignment without re-downloading
+    - `refreshIMGTAlignment()`: Force re-download of a cached alignment
+    - `print()` method for the returned `imgtAlignment` objects
+* Alignments are returned as a character matrix keyed by full IMGT allele name
+  and labeled with the IMGT positions verbatim, including the negative leader
+  peptide positions (there is no position 0) and `"<position>.<n>"` labels for
+  columns that are insertions relative to the reference allele.
+* `"-"` is expanded against the reference allele, while `"."` (indel), `"*"`
+  (unknown) and `"X"` (stop) stay distinguishable from one another and from a
+  real residue. Exon and domain boundaries marked with `"|"` are reported in
+  the `boundaries` element instead of being discarded.
+* Alignments use the same cache, download and `refresh` machinery as the rest
+  of the package's reference data.
+
+## Bug Fixes
+
+* HLA downloads (both the `hla_nuc.fasta`/`hla_prot.fasta` references and the
+  alignment files) are now written to a temporary file and moved into place
+  only once the transfer completes, so an interrupted download can no longer
+  leave a truncated file in the cache to be read later as if it were whole.
+
 # immReferent VERSION 0.99.7
 
 ## New Features
