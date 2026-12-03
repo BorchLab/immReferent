@@ -99,7 +99,12 @@ test_that(".fetch_hla_file validates file_type", {
       expect_silent(.fetch_hla_file("nuc",  tmp))
       expect_silent(.fetch_hla_file("prot", tmp))
     },
-    RETRY       = function(..., times, pause_base, pause_cap) "resp",
+    # httr::write_disk() is mocked away, so stand in for it by writing the
+    # part-file the function renames into place.
+    RETRY       = function(..., times, pause_base, pause_cap) {
+      writeLines(">HLA-A*01:01\nATGC", paste0(tmp, ".part"))
+      "resp"
+    },
     status_code = function(resp) 200L,
     .package    = "httr"
   )
@@ -115,7 +120,7 @@ test_that(".fetch_hla_file writes file (simulated) and warns on HTTP >= 400", {
       .fetch_hla_file("nuc", tmp_ok)
     },
     RETRY = function(method, url, times, pause_base, pause_cap, ...) {
-      writeLines(">HLA-A*01:01\nATGC", tmp_ok)
+      writeLines(">HLA-A*01:01\nATGC", paste0(tmp_ok, ".part"))
       "resp"
     },
     status_code = function(resp) 200L,
@@ -137,4 +142,68 @@ test_that(".fetch_hla_file writes file (simulated) and warns on HTTP >= 400", {
     regexp = "Failed to download"
   )
   expect_false(file.exists(tmp_bad))
+})
+
+
+test_that("a failed HLA FASTA download leaves nothing behind", {
+  dest <- file.path(withr::local_tempdir(), "hla_prot.fasta")
+
+  expect_warning(
+    with_mocked_bindings(
+      .fetch_hla_file("prot", dest),
+      # A transfer that starts, writes part of the file and then fails.
+      RETRY = function(verb, url, ...) {
+        writeLines(">HLA-A*01:01:01:01 1098 bp", paste0(dest, ".part"))
+        structure(list(status_code = 503L), class = "response")
+      },
+      status_code = function(x) x$status_code,
+      .package = "httr"
+    ),
+    "with status 503"
+  )
+
+  # Neither a truncated FASTA nor the temporary file may survive, so that the
+  # next call downloads again instead of reading a partial reference.
+  expect_false(file.exists(dest))
+  expect_false(file.exists(paste0(dest, ".part")))
+})
+
+test_that("an empty HLA FASTA download is not moved into place", {
+  dest <- file.path(withr::local_tempdir(), "hla_nuc.fasta")
+
+  expect_warning(
+    with_mocked_bindings(
+      .fetch_hla_file("nuc", dest),
+      RETRY = function(verb, url, ...) {
+        file.create(paste0(dest, ".part"))
+        structure(list(status_code = 200L), class = "response")
+      },
+      status_code = function(x) x$status_code,
+      .package = "httr"
+    ),
+    "Empty FASTA"
+  )
+
+  expect_false(file.exists(dest))
+  expect_false(file.exists(paste0(dest, ".part")))
+})
+
+test_that("a successful HLA FASTA download is moved into place", {
+  dest <- file.path(withr::local_tempdir(), "hla_prot.fasta")
+
+  with_mocked_bindings(
+    .fetch_hla_file("prot", dest),
+    RETRY = function(verb, url, ...) {
+      expect_match(url, "hla_prot\\.fasta$")
+      writeLines(c(">HLA:HLA00001 A*01:01:01:01 365 bp", "MAVMAPRTLL"),
+                 paste0(dest, ".part"))
+      structure(list(status_code = 200L), class = "response")
+    },
+    status_code = function(x) x$status_code,
+    .package = "httr"
+  )
+
+  expect_true(file.exists(dest))
+  expect_false(file.exists(paste0(dest, ".part")))
+  expect_identical(readLines(dest)[2], "MAVMAPRTLL")
 })

@@ -19,6 +19,10 @@
   the `boundaries` element instead of being discarded.
 * Alignments use the same cache, download and `refresh` machinery as the rest
   of the package's reference data.
+* HLA downloads (both the `hla_nuc.fasta`/`hla_prot.fasta` references and the
+  alignment files) are now written to a temporary file and moved into place
+  only once the transfer completes, so an interrupted download can no longer
+  leave a truncated file in the cache to be read later as if it were whole.
 
 * Added OGRDB (AIRR Community) support with full suite of functions:
     - `getOGRDB()`: Download germline sets from OGRDB
