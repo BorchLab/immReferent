@@ -1,4 +1,4 @@
-# immReferent VERSION 1.1.1
+# immReferent 1.3.1
 
 ## New Features
 
@@ -27,7 +27,18 @@
   only once the transfer completes, so an interrupted download can no longer
   leave a truncated file in the cache to be read later as if it were whole.
 
-# immReferent VERSION 0.99.7
+# immReferent 1.2.0
+
+* Bioconductor 3.24 release. No user-visible changes; the version was bumped
+  by the Bioconductor release process.
+
+# immReferent 1.0.0
+
+* First Bioconductor release (Bioconductor 3.23). Contents are the 0.99.7
+  submission candidate described below, plus a correction to the export
+  function names.
+
+# immReferent 0.99.7
 
 ## New Features
 
