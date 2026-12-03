@@ -1,0 +1,24 @@
+# file: A_nuc.txt
+# date: 2026-10-14
+# version: IPD-IMGT/HLA 3.66.0
+# origin: https://github.com/ANHIG/IMGTHLA/blob/Latest/alignments/A_nuc.txt
+# repository: https://raw.githubusercontent.com/ANHIG/IMGTHLA/Latest/alignments/A_nuc.txt
+# author: IPD Team (ipdsubs@anthonynolan.org)
+                   
+ cDNA              1
+ AA codon          -24
+                   |
+ A*01:01:01:01     ATG GCC GTC ATG GCG CCC CGA ACC CTC ....CTC CTG CTA CTC TC.G GGG GCC CTG GCC C....TG ......ACC CAG ACC TGG GCG G.|GC 
+ A*01:01:01:02N    --- --- --- --- --- --- --- --- --- ....--- --- --- --- --.- --- --- --- --- -....-- ......--- --- --- --- --- -.|-- 
+ A*01:186N         *** *** *** *** *** *** *** *** *** ....*** *** *** *** **.* *** *** *** *** *....** ......*** *** *** *** *** *.|-- 
+ A*80:09N          *** *** *** *** *** *** *** *** *** ....*** *** *** *** **.* *** *** *** *** *....** ......*** *** *** *** *** *.|-- 
+                   
+ cDNA              76
+ AA codon          2
+                   |
+ A*01:01:01:01     TCC C.AC TCC ..... ..... ..... ..... .ATG AGG T.AT TT.C TTC ACA TCC GTG TC.....C C.....GG CCC GGC CGC GGG GA.G CC....C CGC T..... 
+ A*01:01:01:02N    --- -.-- --- ..... ..... ..... ..... .--- --- -.-- --.- --- --- --- --- --.....- -.....-- --- --- --- --- --.- --....- --- -..... 
+ A*01:186N         --- -.-- --- ..... ..... ..... ..... .--- --- -.-- --.- --- --- --- --- --.....- -.....-- --- --- --- --- --.- --....- --- -..... 
+ A*80:09N          --- -.-- --- ..... ..... ..... ..... .--- --- -.-- --.- --- --- --- --- --.....- -.....-- --- --- --- --- --.- --....- --- -..... 
+                   
+Please see https://github.com/ANHIG/IMGTHLA/blob/Latest/LICENCE.md for terms of use.

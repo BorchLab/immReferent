@@ -2,6 +2,24 @@
 
 ## New Features
 
+* Added IPD-IMGT/HLA sequence **alignment** support, so that IMGT-canonical
+  residue numbering comes from the authoritative alignment files rather than
+  being inferred from unaligned FASTA:
+    - `getIMGTAlignment()`: Download and parse an IPD-IMGT/HLA alignment
+    - `loadIMGTAlignment()`: Load a cached alignment without re-downloading
+    - `refreshIMGTAlignment()`: Force re-download of a cached alignment
+    - `print()` method for the returned `imgtAlignment` objects
+* Alignments are returned as a character matrix keyed by full IMGT allele name
+  and labeled with the IMGT positions verbatim, including the negative leader
+  peptide positions (there is no position 0) and `"<position>.<n>"` labels for
+  columns that are insertions relative to the reference allele.
+* `"-"` is expanded against the reference allele, while `"."` (indel), `"*"`
+  (unknown) and `"X"` (stop) stay distinguishable from one another and from a
+  real residue. Exon and domain boundaries marked with `"|"` are reported in
+  the `boundaries` element instead of being discarded.
+* Alignments use the same cache, download and `refresh` machinery as the rest
+  of the package's reference data.
+
 * Added OGRDB (AIRR Community) support with full suite of functions:
     - `getOGRDB()`: Download germline sets from OGRDB
     - `loadOGRDB()`: Load OGRDB sequences into environment
