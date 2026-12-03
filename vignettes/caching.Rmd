@@ -52,7 +52,7 @@ By default, `immReferent` stores its cache in a directory named `.immReferent` i
 immReferent:::.get_cache_dir()
 ```
 
-The cache contains subdirectories for each species, and within those, further subdirectories for different data types (e.g., `vdj`, `constant`, `hla`).
+The cache contains subdirectories for each species, and within those, further subdirectories for different data types (e.g., `vdj`, `constant`, `hla`). IPD-IMGT/HLA alignments retrieved with `getIMGTAlignment()` are stored under `human/hla/alignments/`, one file per locus and type (for example `A_prot.txt`).
 
 ### Changing the Cache Location
 
@@ -85,6 +85,8 @@ getIMGT(species = "human", # Download all human TCR genes
         gene = "TCR") 
 getIMGT(gene = "HLA", # Download HLA data
         type="NUC") 
+getIMGTAlignment(gene = "A", # HLA-A protein alignment
+                 type = "PROT")
 ```
 
 Or using `getOGRDB()` to access germline immune receptor sequences.
@@ -121,12 +123,16 @@ ighv_data <- getIMGT(species = "human",
 # OGRDB
 igh_ogrdb <- loadOGRDB(species = "human", 
                        locus = "IGH",
-                       type = "NUC", f
-                       ormat = "FASTA_GAPPED")
+                       type = "NUC", 
+                       format = "FASTA_GAPPED")
+
+# IPD-IMGT/HLA alignment
+hla_a <- loadIMGTAlignment(gene = "A", 
+                           type = "PROT")
 ```
 
 ## Cache Metadata
 
-`immReferent` keeps a log file named `immReferent_log.yaml` in the root of the cache directory. This file tracks when specific datasets were downloaded. This can be useful for reproducibility, allowing you to record the exact state of the reference data used in an analysis.
+`immReferent` keeps a log file named `immReferent_log.yaml` in the root of the cache directory. This file tracks when specific datasets, including alignments, were downloaded. This can be useful for reproducibility, allowing you to record the exact state of the reference data used in an analysis.
 
 You can inspect this file manually to see the download history.

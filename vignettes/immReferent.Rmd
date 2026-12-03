@@ -39,6 +39,8 @@ set.seed(42)
 
 The `immReferent` package provides a centralized and easy-to-use interface for downloading, managing, and loading immune repertoire and HLA reference sequences from the IMGT, IPD-IMGT/HLA and OGRDB databases. Its primary goal is to ensure that analyses are based on consistent, up-to-date, and correctly formatted reference data.
 
+In addition to the unaligned reference sequences, `immReferent` can retrieve the IPD-IMGT/HLA **sequence alignments**, so that every HLA residue carries its canonical IMGT position.
+
 This vignette will walk you through the basic functionality of the package.
 
 ## Installation
@@ -47,7 +49,7 @@ This vignette will walk you through the basic functionality of the package.
 devtools::install_github("BorchLab/immReferent")
 ```
 
-Or via Bioconductor (once accepted)
+Or via Bioconductor
 
 ```{r eval = F}
 if (!require("BiocManager", quietly = TRUE))
@@ -78,50 +80,6 @@ hla_prot <- getIMGT(gene = "HLA",
 print(hla_prot)
 cat("Number of sequences:", length(hla_prot), "\n")
 cat("First sequence name:", names(hla_prot)[1], "\n")
-```
-
-### HLA Alignments and IMGT Residue Numbering
-
-`getIMGT()` returns the *unaligned* reference sequences, which means a residue's
-IMGT position has to be inferred from an offset. For position-level work --
-residue dosage, per-position variability, peptide-binding pockets, eplets --
-use `getIMGTAlignment()` instead. It parses the IPD-IMGT/HLA alignment files, so
-the canonical numbering comes straight from the source.
-
-```{r get_alignment, eval = imgt_ok}
-# The HLA-DRA amino acid alignment, in IMGT residue numbering
-aln <- getIMGTAlignment(gene = "DRA", 
-                        type = "PROT")
-
-print(aln)
-```
-
-The result is a character matrix keyed by full IMGT allele name, whose column
-names are the IMGT positions verbatim. The leader peptide keeps its negative
-positions, the mature protein starts at 1 and there is no position 0, so a
-residue can be looked up directly:
-
-```{r alignment_lookup, eval = imgt_ok}
-# What does the reference allele have at IMGT position 11?
-aln$alignment[aln$reference, "11"]
-
-# The leader peptide, then the first residues of the mature protein
-head(aln$positions, 3)
-aln$alignment[aln$reference, c("-1", "1", "2", "3")]
-```
-
-In the files themselves, `"-"` means "identical to the reference allele here";
-those are expanded, so every cell holds a residue or one of `"."` (indel),
-`"*"` (unknown or unsequenced) or `"X"` (stop codon). Nucleotide alignments
-(`type = "NUC"`) are numbered in cDNA coordinates and carry the exon
-boundaries, which are reported separately rather than discarded:
-
-```{r alignment_nuc, eval = imgt_ok}
-nuc <- getIMGTAlignment(gene = "DRA", 
-                        type = "NUC")
-
-# The alignment column after which each exon ends, named by cDNA position
-nuc$boundaries
 ```
 
 ### Downloading TCR/BCR Sequences (IMGT)
@@ -181,6 +139,91 @@ igk_airr <- getOGRDB(
 igk_airr
 ```
 
+## HLA Alignments and IMGT Residue Numbering
+
+`getIMGT(gene = "HLA")` returns *unaligned* sequences. That is the right input for alignment or typing tools, but it does not say which residue is position 97 of HLA-A: alleles differ in length, many are partial, and the mature protein is numbered from 1 after a leader peptide. Inferring an offset from unaligned sequence is error-prone.
+
+IPD-IMGT/HLA publishes the authoritative alignments for each locus, and `getIMGTAlignment()` downloads and parses them. The result keeps the IMGT numbering exactly as IPD-IMGT/HLA records it.
+
+### Retrieving an Alignment
+
+Request a locus (`"A"`, `"HLA-A"`, `"B"`, `"C"`, `"DRB1"`, `"DQB1"`, or any other locus with a published alignment) and an alignment type: `"PROT"` for the amino acid alignment or `"NUC"` for the nucleotide (cDNA) alignment.
+
+```{r aln_prot, eval = imgt_ok}
+hla_a <- getIMGTAlignment(gene = "A", 
+                          type = "PROT")
+hla_a
+```
+
+The returned `imgtAlignment` object is a list. Its main element, `alignment`, is a character matrix with one row per allele (named by the full IMGT allele name) and one column per alignment position. It also records the `reference` allele, the IMGT `positions`, any exon or domain `boundaries`, and the IPD-IMGT/HLA release (`version`, `date`) the alignment came from.
+
+### IMGT Position Labels
+
+Column names are the IMGT position labels, used verbatim:
+
+* The **leader peptide** has negative positions, and the mature protein starts at 1. There is **no position 0**.
+* Columns that are **insertions** relative to the reference allele are labeled `"<position>.<n>"`; for example `"1.1"` is the first inserted column after position 1.
+
+```{r aln_positions, eval = imgt_ok}
+head(hla_a$positions, 30)
+
+# Insertion columns relative to the reference allele
+grep(".", hla_a$positions, fixed = TRUE, value = TRUE)
+```
+
+Because the labels are the column names, a residue can be looked up directly by allele and IMGT position:
+
+```{r aln_lookup, eval = imgt_ok}
+# Residue 97 of the reference allele
+hla_a$alignment[hla_a$reference, "97"]
+
+# Several positions across several alleles
+hla_a$alignment[1:5, c("9", "97", "114", "116")]
+```
+
+### Alignment Characters
+
+In the alignment files, `"-"` means "identical to the reference allele". `getIMGTAlignment()` expands these, so each cell holds the actual residue or base. Three characters keep distinct meanings, and are never confused with a real residue:
+
+| Character | Meaning |
+|:---------:|:--------|
+| `.` | an indel (gap) at that column |
+| `*` | unknown or unsequenced, including every column a partial allele never reaches |
+| `X` | a stop codon (protein alignments) |
+
+This matters when summarizing a position across alleles. Many alleles are only partially sequenced, so `*` should be counted as missing rather than as a residue:
+
+```{r aln_tally, eval = imgt_ok}
+pos97 <- hla_a$alignment[, "97"]
+sort(table(pos97[pos97 != "*"]), decreasing = TRUE)
+
+# Alleles with no sequence at position 97
+sum(pos97 == "*")
+```
+
+### Nucleotide Alignments and Exon Boundaries
+
+Nucleotide alignments are numbered in cDNA coordinates. The exon boundaries marked by `"|"` in the files are reported in the `boundaries` element: each value is the alignment column *after* which an exon ends, named by the last IMGT position at or before that column.
+
+```{r aln_nuc, eval = imgt_ok}
+dra_nuc <- getIMGTAlignment(gene = "DRA", 
+                            type = "NUC")
+dra_nuc
+dra_nuc$boundaries
+```
+
+Nucleotide alignments for the classical loci are large (tens of megabytes for HLA-A). The `alleles` argument keeps only the alleles you name, which keeps the parsed matrix small. The reference allele is always retained. The full file is still downloaded and cached the first time.
+
+```{r aln_subset, eval = imgt_ok}
+dra_subset <- getIMGTAlignment(gene = "DRA",
+                               type = "NUC",
+                               alleles = c("DRA*01:01:01:01", "DRA*01:01:01:02"),
+                               suppressMessages = TRUE)
+dra_subset$alignment[, 1:12]
+```
+
+Alignments use the same cache as the rest of the package. `loadIMGTAlignment()` loads a cached alignment, and `refreshIMGTAlignment()` forces a re-download of the latest IPD-IMGT/HLA release.
+
 ## Working with the Cache
 
 `immReferent` automatically caches all downloaded data to avoid repeated downloads and to enable offline work.
@@ -229,7 +272,9 @@ igh_from_cache <- loadOGRDB(species = "human",
 
 ### Refreshing the Cache
 
-If you suspect the online data has been updated and you want to re-download it, you can use `refreshIMGT()` or `refreshOGRDB()`. This is just a convenient shortcut for `getIMGT(..., refresh = TRUE)`.
+If you suspect the online data has been updated and you want to re-download it, you can use `refreshIMGT()`, `refreshOGRDB()` or `refreshIMGTAlignment()`. These are convenient shortcuts for calling the matching `get` function with `refresh = TRUE`.
+
+HLA downloads are written to a temporary file and moved into the cache only once the transfer completes, so an interrupted download cannot leave a truncated file in the cache.
 
 ```{r refresh_imgt, eval=imgt_ok & ogrdb_ok}
 # Force a re-download of the human IGHV sequences
@@ -352,7 +397,7 @@ makeblastdb -parse_seqids -dbtype nucl \
 
 # Conclusion
 
-This has been a general overview of the capabilities of **immReferent** for downloading and caching immune receptor and HLA sequences from IMGT and OGRDB, as well as exporting them to formats compatible with popular analysis tools. If you have any questions, comments, or suggestions, feel free to visit the [GitHub repository](https://github.com/BorchLab/immReferent).
+This has been a general overview of the capabilities of **immReferent** for downloading and caching immune receptor and HLA sequences from IMGT and OGRDB, working with IPD-IMGT/HLA alignments in IMGT residue numbering, and exporting sequences to formats compatible with popular analysis tools. If you have any questions, comments, or suggestions, feel free to visit the [GitHub repository](https://github.com/BorchLab/immReferent).
 
 ## Session Info
 
