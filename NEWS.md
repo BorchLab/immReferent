@@ -27,6 +27,16 @@
   only once the transfer completes, so an interrupted download can no longer
   leave a truncated file in the cache to be read later as if it were whole.
 
+## Underlying Changes
+
+* `R CMD check` now also runs in the Bioconductor devel container with
+  `BiocCheck`, alongside the existing CRAN-based matrix. The package ships on
+  Bioconductor but was only ever checked against CRAN, so Bioconductor-specific
+  problems could not surface before the build system found them.
+* Declared `Language: en-US`. `spelling` was already in `Suggests` and
+  `inst/WORDLIST` already existed, but with no locale declared the spelling
+  check had nothing to run against.
+
 # immReferent 1.2.0
 
 * Bioconductor 3.24 release. No user-visible changes; the version was bumped

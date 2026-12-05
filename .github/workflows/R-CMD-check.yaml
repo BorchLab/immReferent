@@ -47,3 +47,32 @@ jobs:
         with:
           upload-snapshots: true
           build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+
+  # immReferent ships on Bioconductor, so it is also checked the way the
+  # Bioconductor build system checks it: against the devel container, with
+  # BiocCheck. The matrix job above only ever sees CRAN.
+  bioc-check:
+    runs-on: ubuntu-latest
+    name: Bioconductor devel + BiocCheck
+    container: bioconductor/bioconductor_docker:devel
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          Rscript -e 'BiocManager::install(c("remotes", "rcmdcheck", "BiocCheck"), ask = FALSE, update = FALSE)'
+          Rscript -e 'remotes::install_deps(dependencies = TRUE, repos = BiocManager::repositories())'
+
+      - name: R CMD check
+        run: |
+          Rscript -e 'rcmdcheck::rcmdcheck(args = c("--no-manual"), error_on = "warning", check_dir = "check")'
+
+      # `new-package` is FALSE: immReferent is already accepted, so the stricter
+      # new-submission rules do not apply.
+      - name: BiocCheck
+        run: |
+          Rscript -e 'BiocCheck::BiocCheck(".", `new-package` = FALSE, `quit-with-status` = TRUE)'
